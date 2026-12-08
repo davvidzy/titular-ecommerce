@@ -1,0 +1,4 @@
+/* Estilos do simulador (ajustes visuais). Só tokens da marca. */
+
+/* O card "por modelo" da home usa <span class="media"> (inline), que ignora aspect-ratio. */
+.models__card .media { display: block; }

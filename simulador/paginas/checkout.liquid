@@ -1,0 +1,213 @@
+{%- comment -%}
+  Checkout simulado (só do simulador): 3 passos na mesma página, resumo do pedido ao lado (desktop) ou recolhido (celular).
+  Nada é cobrado. Os dados vêm do objeto `checkout` (runtime/checkout.mjs). Só tokens da marca.
+{%- endcomment -%}
+{%- liquid
+  assign c = checkout
+  assign v = c.valores
+  assign e = c.erros
+  assign nomes_passos = 'Dados,Entrega,Pagamento' | split: ','
+-%}
+
+{%- capture resumo -%}
+  <ul class="checkout__itens" role="list">
+    {%- for item in cart.items -%}
+      <li class="checkout__item">
+        <span class="checkout__item-media media" style="--ratio: 1;">
+          {%- if item.image -%}{{ item.image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
+        </span>
+        <span class="checkout__item-info">
+          <span class="text-body">{{ item.product.title | escape }}</span>
+          <span class="text-small muted">Tamanho {{ item.variant_title }} · {{ item.quantity }} un.</span>
+          {%- for property in item.properties -%}
+            {%- assign primeiro = property.first | slice: 0 -%}
+            {%- if property.last != blank and primeiro != '_' -%}<span class="text-small muted">{{ property.first | escape }}: {{ property.last | escape }}</span>{%- endif -%}
+          {%- endfor -%}
+        </span>
+        <span class="text-price">{{ item.line_price | money }}</span>
+      </li>
+    {%- endfor -%}
+  </ul>
+  <dl class="checkout__totais">
+    <div><dt>Subtotal</dt><dd>{{ c.subtotal | money }}</dd></div>
+    {%- if c.desconto > 0 -%}<div><dt>Desconto</dt><dd>−{{ c.desconto | money }}</dd></div>{%- endif -%}
+    <div>
+      <dt>Frete</dt>
+      <dd>
+        {%- if c.frete == nil -%}<span class="muted">Escolha a entrega</span>
+        {%- elsif c.frete == 0 -%}Grátis
+        {%- else -%}{{ c.frete | money }}{%- endif -%}
+      </dd>
+    </div>
+    <div class="checkout__total text-h3"><dt>Total</dt><dd>{{ c.total | money }}</dd></div>
+  </dl>
+{%- endcapture -%}
+
+<div class="checkout page-width">
+  <div class="checkout__principal stack--lg">
+    <h1 class="text-h1">Finalizar compra</h1>
+
+    <ol class="checkout__passos text-small" aria-label="Etapas do checkout">
+      {%- for nome in nomes_passos -%}
+        {%- assign n = forloop.index -%}
+        <li{% if n == c.indice %} aria-current="step"{% endif %} class="{% if n < c.indice %}is-feito{% endif %}">
+          <span class="visually-hidden">Etapa </span>{{ n }}. {{ nome }}{% if n < c.indice %}<span class="visually-hidden"> (concluída)</span>{% endif %}
+        </li>
+      {%- endfor -%}
+    </ol>
+
+    <details class="checkout__resumo-mobile">
+      <summary class="text-body"><span>Resumo do pedido</span><span class="text-price">{{ c.total | money }}</span></summary>
+      {{ resumo }}
+    </details>
+
+    {%- if c.indice > 1 -%}
+      <section class="checkout__feito" aria-labelledby="CheckoutDadosFeito">
+        <div class="checkout__feito-topo">
+          <h2 class="text-label" id="CheckoutDadosFeito">1. Dados e endereço</h2>
+          <form method="post" action="/checkout" data-sim-form="checkout_voltar">
+            <input type="hidden" name="passo" value="dados">
+            <button type="submit" class="button--link text-small">Alterar<span class="visually-hidden"> dados e endereço</span></button>
+          </form>
+        </div>
+        <p class="text-body">{{ c.dados.nome | escape }} · {{ c.dados.email | escape }}</p>
+        <p class="text-small muted">{{ c.dados.endereco | escape }}{% if c.dados.complemento != blank %}, {{ c.dados.complemento | escape }}{% endif %} · {{ c.dados.cidade | escape }}/{{ c.dados.uf | escape }} · CEP {{ c.dados.cep | escape }}</p>
+      </section>
+    {%- endif -%}
+
+    {%- if c.indice > 2 -%}
+      <section class="checkout__feito" aria-labelledby="CheckoutEntregaFeito">
+        <div class="checkout__feito-topo">
+          <h2 class="text-label" id="CheckoutEntregaFeito">2. Entrega</h2>
+          <form method="post" action="/checkout" data-sim-form="checkout_voltar">
+            <input type="hidden" name="passo" value="entrega">
+            <button type="submit" class="button--link text-small">Alterar<span class="visually-hidden"> forma de entrega</span></button>
+          </form>
+        </div>
+        <p class="text-body">{{ c.escolhida.nome }} · {{ c.escolhida.prazo_min }} a {{ c.escolhida.prazo_dias }} dias úteis · {% if c.escolhida.preco == 0 %}Grátis{% else %}{{ c.escolhida.preco | money }}{% endif %}</p>
+      </section>
+    {%- endif -%}
+
+    {%- case c.passo -%}
+
+      {%- when 'dados' -%}
+        <form method="post" action="/checkout" data-sim-form="checkout_dados" class="checkout__form stack" novalidate>
+          <h2 class="text-h3" tabindex="-1" data-checkout-foco>1. Dados e endereço</h2>
+          {%- if e.size > 0 -%}<p class="text-small muted" role="status">Corrija os campos marcados para continuar.</p>{%- endif -%}
+          {% render 'sim-campo', name: 'email', label: 'E-mail', type: 'email', value: v.email, error: e.email, autocomplete: 'email' %}
+          {% render 'sim-campo', name: 'nome', label: 'Nome completo', value: v.nome, error: e.nome, autocomplete: 'name' %}
+          {% render 'sim-campo', name: 'telefone', label: 'Telefone (opcional)', type: 'tel', value: v.telefone, error: e.telefone, autocomplete: 'tel' %}
+          {% render 'sim-campo', name: 'cep', label: 'CEP', value: v.cep, error: e.cep, autocomplete: 'postal-code', inputmode: 'numeric' %}
+          {% render 'sim-campo', name: 'endereco', label: 'Rua e número', value: v.endereco, error: e.endereco, autocomplete: 'address-line1' %}
+          {% render 'sim-campo', name: 'complemento', label: 'Complemento (opcional)', value: v.complemento, error: e.complemento, autocomplete: 'address-line2' %}
+          {% render 'sim-campo', name: 'cidade', label: 'Cidade', value: v.cidade, error: e.cidade, autocomplete: 'address-level2' %}
+          <div class="field">
+            <label class="field__label text-small" for="Checkout-uf">Estado</label>
+            <select class="field__input" id="Checkout-uf" name="uf" autocomplete="address-level1"{% if e.uf %} aria-invalid="true" aria-describedby="Checkout-uf-erro"{% endif %}>
+              <option value="">Escolha</option>
+              {%- for uf in c.ufs -%}<option value="{{ uf }}"{% if v.uf == uf %} selected{% endif %}>{{ uf }}</option>{%- endfor -%}
+            </select>
+            {%- if e.uf -%}<p class="field__error text-small" id="Checkout-uf-erro" role="alert">{% render 'icon', name: 'alert' %}<span>{{ e.uf | escape }}</span></p>{%- endif -%}
+          </div>
+          <button type="submit" class="button button--full text-label">Continuar para a entrega</button>
+        </form>
+
+      {%- when 'entrega' -%}
+        <form method="post" action="/checkout" data-sim-form="checkout_entrega" class="checkout__form stack" novalidate>
+          <h2 class="text-h3" tabindex="-1" data-checkout-foco>2. Entrega</h2>
+          <fieldset class="checkout__opcoes stack--sm" aria-describedby="{% if e.entrega %}Checkout-entrega-erro{% endif %}">
+            <legend class="visually-hidden">Forma de entrega</legend>
+            {%- for o in c.opcoes -%}
+              <label class="checkout__opcao" for="Entrega-{{ o.id }}">
+                <input type="radio" name="entrega" value="{{ o.id }}" id="Entrega-{{ o.id }}"{% if c.entrega == o.id %} checked{% endif %}>
+                <span class="checkout__opcao-texto">
+                  <span class="text-body">{{ o.nome }}</span>
+                  <span class="text-small muted">{% if o.prazo_min == o.prazo_dias %}{{ o.prazo_dias }} dias úteis{% else %}{{ o.prazo_min }} a {{ o.prazo_dias }} dias úteis{% endif %}</span>
+                </span>
+                <span class="text-price">{% if o.preco == 0 %}Grátis{% else %}{{ o.preco | money }}{% endif %}</span>
+              </label>
+            {%- endfor -%}
+          </fieldset>
+          {%- if e.entrega -%}<p class="field__error text-small" id="Checkout-entrega-erro" role="alert">{% render 'icon', name: 'alert' %}<span>{{ e.entrega | escape }}</span></p>{%- endif -%}
+          <button type="submit" class="button button--full text-label">Continuar para o pagamento</button>
+        </form>
+
+      {%- when 'pagamento' -%}
+        <form method="post" action="/checkout" data-sim-form="checkout_pagamento" class="checkout__form checkout__pagamento stack" novalidate>
+          <h2 class="text-h3" tabindex="-1" data-checkout-foco>3. Pagamento</h2>
+          <fieldset class="checkout__opcoes stack--sm">
+            <legend class="visually-hidden">Forma de pagamento</legend>
+            <label class="checkout__opcao" for="Pagamento-pix">
+              <input type="radio" name="pagamento" value="pix" id="Pagamento-pix"{% unless v.pagamento == 'cartao' %} checked{% endunless %}>
+              <span class="checkout__opcao-texto"><span class="text-body">Pix</span><span class="text-small muted">Aprovação na hora</span></span>
+              <span></span>
+            </label>
+            <label class="checkout__opcao" for="Pagamento-cartao">
+              <input type="radio" name="pagamento" value="cartao" id="Pagamento-cartao"{% if v.pagamento == 'cartao' %} checked{% endif %}>
+              <span class="checkout__opcao-texto"><span class="text-body">Cartão de crédito</span><span class="text-small muted">Em até 6x sem juros</span></span>
+              <span></span>
+            </label>
+          </fieldset>
+          {%- if e.pagamento -%}<p class="field__error text-small" role="alert">{% render 'icon', name: 'alert' %}<span>{{ e.pagamento | escape }}</span></p>{%- endif -%}
+          <div class="checkout__cartao stack">
+            {% render 'sim-campo', name: 'cartao_numero', label: 'Número do cartão', value: '', error: e.cartao_numero, inputmode: 'numeric', nostore: true %}
+            {% render 'sim-campo', name: 'cartao_nome', label: 'Nome impresso no cartão', value: '', error: e.cartao_nome, nostore: true %}
+            {% render 'sim-campo', name: 'cartao_validade', label: 'Validade (MM/AA)', value: '', error: e.cartao_validade, inputmode: 'numeric', nostore: true %}
+            {% render 'sim-campo', name: 'cartao_cvv', label: 'Código de segurança', value: '', error: e.cartao_cvv, inputmode: 'numeric', nostore: true %}
+          </div>
+          <button type="submit" class="button button--full text-label">Finalizar pedido (simulação)</button>
+        </form>
+
+    {%- endcase -%}
+  </div>
+
+  <aside class="checkout__resumo-desktop" aria-labelledby="CheckoutResumoTitulo">
+    <h2 class="text-h3" id="CheckoutResumoTitulo">Resumo do pedido</h2>
+    {{ resumo }}
+  </aside>
+</div>
+
+{% stylesheet %}
+  .checkout { display: grid; gap: var(--space-6); padding-block: var(--space-6) var(--space-12); }
+  .checkout__passos { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); list-style: none; padding: 0; margin: 0; color: var(--ink-muted); }
+  .checkout__passos [aria-current="step"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: var(--space-1); }
+  .checkout__resumo-mobile { border-block: 1px solid var(--line); }
+  .checkout__resumo-mobile summary { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); cursor: pointer; }
+  .checkout__resumo-mobile[open] summary { border-bottom: 1px solid var(--line); margin-bottom: var(--space-4); }
+  .checkout__resumo-desktop { display: none; }
+  .checkout__itens { list-style: none; padding: 0; margin: 0; }
+  .checkout__itens > li + li { margin-top: var(--space-4); }
+  .checkout__item { display: grid; grid-template-columns: var(--space-24) 1fr auto; gap: var(--space-4); align-items: start; }
+  .checkout__item-media { display: block; background: var(--surface-alt); border-radius: var(--radius-none); }
+  .checkout__item-info { display: flex; flex-direction: column; gap: var(--space-1); }
+  .checkout__totais { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+  .checkout__totais > div { display: flex; justify-content: space-between; gap: var(--space-4); }
+  .checkout__totais > div + div { margin-top: var(--space-2); }
+  .checkout__totais dt, .checkout__totais dd { margin: 0; font-size: inherit; }
+  .checkout__total { padding-top: var(--space-4); border-top: 1px solid var(--line); margin-top: var(--space-4) !important; }
+  .checkout__feito { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-none); }
+  .checkout__feito > * + * { margin-top: var(--space-1); }
+  .checkout__feito-topo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+  .checkout__opcoes { border: 0; padding: 0; margin: 0; }
+  .checkout__opcao { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-4); min-height: var(--tap); padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
+  /* o normalizar.css zera appearance de todo input: o botão de rádio é desenhado aqui */
+  .checkout__opcao input { display: grid; place-content: center; inline-size: var(--space-6); block-size: var(--space-6); margin: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); }
+  .checkout__opcao input::before { content: ""; inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--radius-pill); background: var(--ink); transform: scale(0); }
+  .checkout__opcao input:checked { border-color: var(--ink); }
+  .checkout__opcao input:checked::before { transform: scale(1); }
+  .checkout__opcao:has(input:checked) { border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: -2px; }
+  .checkout__opcao-texto { display: flex; flex-direction: column; }
+  .checkout__cartao { display: none; }
+  .checkout__pagamento:has(#Pagamento-cartao:checked) .checkout__cartao { display: block; }
+  .checkout .notice { padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+  @media (min-width: 990px) {
+    .checkout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-12); align-items: start; }
+    .checkout__resumo-mobile { display: none; }
+    .checkout__resumo-desktop { display: block; padding: var(--space-6); background: var(--surface-alt); border-radius: var(--radius-none); }
+    .checkout__resumo-desktop > * + * { margin-top: var(--space-6); }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{ "name": "Checkout simulado", "settings": [] }
+{% endschema %}

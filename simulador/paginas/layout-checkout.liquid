@@ -1,0 +1,31 @@
+<!doctype html>
+<html class="no-js" lang="{{ request.locale.iso_code }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0A0A0A">
+    <link rel="icon" type="image/svg+xml" href="{{ 'titular-simbolo.svg' | asset_url }}">
+    <title>{{ page_title }} &ndash; {{ shop.name }}</title>
+    {{ 'tokens.css' | asset_url | stylesheet_tag }}
+    {{ 'normalizar.css' | asset_url | stylesheet_tag }}
+    {{ 'base.css' | asset_url | stylesheet_tag }}
+    {% render 'css-variables' %}
+    <style>
+      .checkout-header { padding-block: var(--space-4); border-bottom: 1px solid var(--line); }
+      .checkout-header__logo { display: inline-flex; align-items: center; min-height: var(--tap); }
+    </style>
+    {{ content_for_header }}
+  </head>
+
+  <body class="template-checkout">
+    <a class="skip-to-content-link text-label" href="#MainContent">{{ 'accessibility.skip_to_text' | t }}</a>
+    <header class="checkout-header page-width">
+      <a href="/" class="checkout-header__logo">
+        <img src="{{ 'titular-horizontal.svg' | asset_url }}" alt="{{ shop.name | escape }}, voltar para a loja" width="146" height="30">
+      </a>
+    </header>
+    <main id="MainContent" class="content-for-layout focus-none" role="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+  </body>
+</html>

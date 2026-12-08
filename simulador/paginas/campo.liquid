@@ -1,0 +1,20 @@
+{%- comment -%}
+  Campo de formulário do checkout simulado.
+  Parâmetros: name, label, value, error, type, autocomplete, inputmode, nostore (true = sem autocomplete e não guardado).
+{%- endcomment -%}
+<div class="field">
+  <label class="field__label text-small" for="Checkout-{{ name }}">{{ label }}</label>
+  <input
+    class="field__input"
+    id="Checkout-{{ name }}"
+    name="{{ name }}"
+    type="{{ type | default: 'text' }}"
+    value="{{ value | escape }}"
+    {% if nostore %}autocomplete="off" data-sim-nostore{% elsif autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+    {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+    {% if error %}aria-invalid="true" aria-describedby="Checkout-{{ name }}-erro"{% endif %}
+  >
+  {%- if error -%}
+    <p class="field__error text-small" id="Checkout-{{ name }}-erro" role="alert">{% render 'icon', name: 'alert' %}<span>{{ error | escape }}</span></p>
+  {%- endif -%}
+</div>

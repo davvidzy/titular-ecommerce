@@ -1,0 +1,20 @@
+{
+  "_aviso": "O que o admin da Shopify guardava e não está nos arquivos do tema: escolhas de coleção, página e menu. Chaves: 'settings' (configurações do tema) e '<templates|sections>/<arquivo>' > id da seção > settings.",
+  "settings": {
+    "collection_best_sellers": "mais-vendidos",
+    "page_size_guide": "guia-de-tamanhos",
+    "page_versions": "torcedor-x-jogador",
+    "page_shipping": "frete-e-prazos",
+    "page_exchanges": "trocas-e-devolucoes"
+  },
+  "templates/index": {
+    "clubs": {
+      "settings": {
+        "collections": ["flamengo", "palmeiras", "corinthians", "gremio", "cruzeiro", "vasco", "brasil", "argentina", "real-madrid", "barcelona", "manchester-city", "manchester-united", "liverpool", "chelsea", "bayern-de-munique"]
+      }
+    },
+    "models": {
+      "settings": { "collections": ["camisa-torcedor", "camisa-jogador", "camisa-retro"] }
+    }
+  }
+}

@@ -41,7 +41,7 @@ Configurações do tema (editor): cor, fonte e logo saíram do editor porque vê
 | FAQ e contato | `page.contact.json` | `help-nav` · `main-page` · `faq` · `contact-form` |
 | Sobre / genéricas | `page.json` | `main-page` |
 | Conta | `templates/customers/*.json` | `main-login` · `main-register` · `main-account` · `main-order` · `main-addresses` · `main-reset-password` |
-| Checkout / pedido confirmado | Shopify | Só marca, configurada no admin (Checkout > Personalizar). |
+| Checkout / pedido confirmado | Shopify; no simulador, `simulador/paginas/` | Na Shopify: só marca, configurada no admin (Checkout > Personalizar). No simulador: `/checkout` em 3 passos e `/checkout/confirmado` (seção 10). |
 | Políticas | Shopify | Nativas. |
 
 ## 3. Página de produto (§3.1)
@@ -123,3 +123,14 @@ Depois de cada push, conferir o site no ar (o HTML tem `tokens.css`? Há "Liquid
 - A hierarquia já segue os tokens (`.text-*`, cores, raios). Refinar = ajustar o layout nos `{% stylesheet %}` de cada section e os componentes em `base.css`.
 - Verificar cada fase em 390px e 1440px, contraste e foco por teclado (`docs/arquitetura-informacao.md` §6).
 - Pontos que pedem decisão visual: altura e proporção do destaque da home, nome do produto em `.text-h3` no card em 2 colunas (nomes longos), selo de esgotado dentro do botão de tamanho, densidade da gaveta do carrinho.
+
+## 10. Simulador (case de estudo sem Shopify)
+
+A assinatura da Shopify foi cancelada. A pasta `simulador/` gera um site estático (`simulador/dist/`) para publicar na Hostinger, só para visualização. Ela lê este tema sem alterá-lo: `sections/`, `snippets/`, `layout/`, `assets/`, `templates/`, `config/` e `locales/` continuam como estão e voltam a valer se a loja for reativada na Shopify. `simulador/` fica fora do tema publicado (`.shopifyignore`).
+
+- **Como gerar:** `cd simulador && npm install && npm run gerar && npm run build`. Passo a passo, upload na Hostinger ou Vercel e limites em `simulador/LEIAME.md`.
+- **O que roda:** o motor Liquid gera as páginas pré-renderizadas; no navegador, carrinho, busca, filtros, conta, cupom `TITULAR10` e checkout usam `localStorage`. Nada executa no servidor.
+- **Checkout simulado:** três passos (dados e endereço, entrega, pagamento), frete e prazo pela região do CEP, pedido `#TIT-1001` em diante. Nenhum pagamento é feito e dados de cartão não são guardados. Páginas próprias do simulador: `simulador/paginas/checkout.liquid`, `confirmado.liquid`, `layout-checkout.liquid`.
+- **Catálogo:** inventado a partir das imagens (preços, estoque e textos em `simulador/dados/catalogo.json` e `conteudo.json`). A Shopify continua sendo a fonte de verdade se a loja voltar ao ar.
+- **Proteções:** `noindex`, `robots.txt` com `Disallow: /`. Não há faixa nem aviso de demonstração nas páginas.
+- **Testes:** `npm test` e `npm run e2e` dentro de `simulador/`.

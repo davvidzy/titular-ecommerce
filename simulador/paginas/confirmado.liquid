@@ -1,0 +1,90 @@
+{%- comment -%}
+  Pedido confirmado (simulado): resumo, prazo estimado, rastreio e convite para criar conta.
+  Os dados vêm do objeto `confirmacao` (runtime/checkout.mjs). Só tokens da marca.
+{%- endcomment -%}
+{%- assign p = confirmacao -%}
+<div class="confirmado page-width stack--lg">
+  {%- if p -%}
+    <header class="stack">
+      <p class="notice notice--success text-label">{% render 'icon', name: 'check' %}<span>Pedido confirmado</span></p>
+      <h1 class="text-h1" tabindex="-1" data-checkout-foco>{{ p.name }}</h1>
+      <p class="text-body">Enviamos o resumo para <strong>{{ p.email | escape }}</strong>. {{ p.created_at | date: '%d/%m/%Y' }} · Pagamento por {{ p.pagamento_nome }}.</p>
+    </header>
+
+    <section class="stack" aria-labelledby="ConfirmadoItens">
+      <h2 class="text-h3" id="ConfirmadoItens">Itens do pedido</h2>
+      <ul class="confirmado__itens" role="list">
+        {%- for item in p.line_items -%}
+          <li class="confirmado__item">
+            <span class="confirmado__media media" style="--ratio: 1;">
+              {%- if item.image -%}{{ item.image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
+            </span>
+            <span class="confirmado__info">
+              <span class="text-body">{{ item.title | escape }}</span>
+              <span class="text-small muted">Tamanho {{ item.variant_title }} · {{ item.quantity }} un.</span>
+              {%- for property in item.properties -%}
+                {%- assign primeiro = property.first | slice: 0 -%}
+                {%- if property.last != blank and primeiro != '_' -%}<span class="text-small muted">{{ property.first | escape }}: {{ property.last | escape }}</span>{%- endif -%}
+              {%- endfor -%}
+            </span>
+            <span class="text-price">{{ item.final_line_price | money }}</span>
+          </li>
+        {%- endfor -%}
+      </ul>
+      <dl class="confirmado__totais">
+        <div><dt>Subtotal</dt><dd>{{ p.subtotal_price | money }}</dd></div>
+        {%- if p.total_discounts > 0 -%}<div><dt>Desconto</dt><dd>−{{ p.total_discounts | money }}</dd></div>{%- endif -%}
+        <div><dt>Frete ({{ p.entrega_nome }})</dt><dd>{% if p.shipping_price == 0 %}Grátis{% else %}{{ p.shipping_price | money }}{% endif %}</dd></div>
+        <div class="confirmado__total text-h3"><dt>Total</dt><dd>{{ p.total_price | money }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="stack" aria-labelledby="ConfirmadoEntrega">
+      <h2 class="text-h3" id="ConfirmadoEntrega">Entrega</h2>
+      <p class="text-body">Chega em {% if p.prazo_min == p.prazo_max %}{{ p.prazo_max }} dias úteis{% else %}{{ p.prazo_min }} a {{ p.prazo_max }} dias úteis{% endif %} depois da confirmação.</p>
+      <p class="text-small muted">{{ p.shipping_address.first_name | escape }} {{ p.shipping_address.last_name | escape }} · {{ p.shipping_address.address1 | escape }}{% if p.shipping_address.address2 != blank %}, {{ p.shipping_address.address2 | escape }}{% endif %} · {{ p.shipping_address.city | escape }}/{{ p.shipping_address.province | escape }} · CEP {{ p.shipping_address.zip | escape }}</p>
+    </section>
+
+    <section class="stack" aria-labelledby="ConfirmadoRastreio">
+      <h2 class="text-h3" id="ConfirmadoRastreio">Como acompanhar o rastreio</h2>
+      <p class="text-body">Quando o pedido sair, você recebe o código de rastreio por e-mail. Para consultar a qualquer momento, use a página <a href="/pages/rastrear-pedido">Rastrear pedido</a> com o número {{ p.name }}.</p>
+    </section>
+
+    <section class="confirmado__conta stack">
+      {%- if p.tem_sessao -%}
+        <p class="text-body">Este pedido já aparece na sua conta.</p>
+      {%- else -%}
+        <h2 class="text-h3">Acompanhe pelo site</h2>
+        <p class="text-body">Crie uma conta para ver este e os próximos pedidos num só lugar.</p>
+      {%- endif -%}
+      <div class="confirmado__acoes">
+        {%- if p.tem_sessao -%}<a href="/account" class="button text-label">Ver meus pedidos</a>{%- else -%}<a href="/account/register" class="button text-label">Criar conta</a>{%- endif -%}
+        <a href="/" class="button button--secondary text-label">Voltar para a loja</a>
+      </div>
+    </section>
+  {%- else -%}
+    <h1 class="text-h1">Pedido confirmado</h1>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .confirmado { max-width: calc(var(--space-24) * 7); padding-block: var(--space-6) var(--space-12); }
+  .confirmado__acoes { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .confirmado__itens { list-style: none; padding: 0; }
+  .confirmado__itens > li + li { margin-top: var(--space-4); }
+  .confirmado__item { display: grid; grid-template-columns: var(--space-24) 1fr auto; gap: var(--space-4); align-items: start; }
+  .confirmado__media { display: block; background: var(--surface-alt); border-radius: var(--radius-none); }
+  .confirmado__info { display: flex; flex-direction: column; gap: var(--space-1); }
+  .confirmado__totais { margin-block: 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+  .confirmado__totais > div { display: flex; justify-content: space-between; gap: var(--space-4); }
+  .confirmado__totais > div + div { margin-top: var(--space-2); }
+  .confirmado__totais dt, .confirmado__totais dd { margin: 0; }
+  .confirmado__total { padding-top: var(--space-4); border-top: 1px solid var(--line); margin-top: var(--space-4) !important; }
+  .confirmado__conta { padding-top: var(--space-6); border-top: 1px solid var(--line); }
+  .confirmado .notice { padding: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+  .confirmado .notice--success { border-color: var(--success); }
+{% endstylesheet %}
+
+{% schema %}
+{ "name": "Pedido confirmado simulado", "settings": [] }
+{% endschema %}

@@ -27,8 +27,8 @@ Home
 ├── Produto e compra
 │   ├── Página de produto  ← PRIORIDADE MÁXIMA
 │   ├── Carrinho (gaveta lateral, não é página)
-│   ├── Checkout Shopify
-│   └── Pedido confirmado
+│   ├── Checkout Shopify (na versão de estudo: checkout simulado em /checkout)
+│   └── Pedido confirmado (na versão de estudo: /checkout/confirmado)
 ├── Ajuda
 │   ├── Guia de tamanhos
 │   ├── Torcedor x Jogador
@@ -125,6 +125,8 @@ Itens personalizados mostram o aviso "sem troca" também aqui.
 ### 3.5 Checkout e pedido confirmado
 
 Checkout nativo do Shopify: apenas logo, cores da marca, Pix e cartão. A página de pedido confirmado mostra resumo, prazo estimado, como acompanhar o rastreio e convite para criar conta.
+
+**Versão de estudo (simulador).** Sem a Shopify, o simulador (`simulador/`) imita esse fluxo no navegador: `/checkout` com três passos (dados e endereço, entrega, pagamento por Pix ou cartão), resumo do pedido ao lado no desktop e recolhido no celular, e `/checkout/confirmado` com o mesmo conteúdo acima. Layout próprio com a logo. Nada é cobrado nem enviado: os pedidos ficam só no navegador (`localStorage`), numerados a partir de #TIT-1001, e dados de cartão são lidos apenas para conferir que não estão vazios e descartados. Frete e prazo seguem a tabela por região do bloco "Prazo por CEP" do produto.
 
 ### 3.6 Ajuda
 

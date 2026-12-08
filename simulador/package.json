@@ -1,0 +1,19 @@
+{
+  "name": "titular-simulador",
+  "private": true,
+  "type": "module",
+  "description": "Simulador da Shopify para a loja Titular (case de estudo, só visualização)",
+  "scripts": {
+    "gerar": "node dados/gerar.mjs",
+    "build": "node construir.mjs",
+    "dev": "node construir.mjs && node testes/servidor.mjs",
+    "test": "node --test \"testes/**/*.test.mjs\"",
+    "e2e": "node testes/e2e.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "liquidjs": "^10.31.0",
+    "puppeteer-core": "^26.0.0",
+    "sharp": "^0.35.6"
+  }
+}

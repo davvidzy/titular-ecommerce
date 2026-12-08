@@ -3,5 +3,8 @@ brand/
 docs/
 scripts/
 CLAUDE.md
+AGENTS.md
 README.md
 *.zip
+simulador/
+.superpowers/
